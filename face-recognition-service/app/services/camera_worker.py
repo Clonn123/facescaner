@@ -153,6 +153,7 @@ class CameraWorker:
                         "flicker_score": 0.0,
                         "last_recognize_time": 0.0,
                         "door_opened": False,
+                        "first_seen_time": time.time(),
                     }
                     self.next_track_id += 1
 
@@ -292,6 +293,10 @@ class CameraWorker:
             print(f"{self.tag} No door found for camera_url={self.camera_url}")
             return False
 
+        first_seen = track.get("first_seen_time", 0)
+        elapsed = time.time() - first_seen if first_seen else 0
+        print(f"{self.tag} Door open: first_seen={elapsed:.1f}s ago", flush=True)
+
         _, jpeg = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
         photo_bytes = jpeg.tobytes()
 
@@ -302,7 +307,7 @@ class CameraWorker:
 
             boundary = uuid.uuid4().hex
             body = b""
-            for field, value in [("userId", user_id), ("doorId", door_id)]:
+            for field, value in [("userId", user_id), ("doorId", door_id), ("firstSeenAt", str(track.get("first_seen_time", "")))]:
                 body += f"--{boundary}\r\n".encode()
                 body += f'Content-Disposition: form-data; name="{field}"\r\n\r\n'.encode()
                 body += f"{value}\r\n".encode()

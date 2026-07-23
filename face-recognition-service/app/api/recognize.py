@@ -162,7 +162,10 @@ async def recognize_face(
                     for attempt in range(settings.MAX_DOOR_RETRIES):
                         boundary = uuid.uuid4().hex
                         body = b""
-                        for field, value in [("userId", user_id), ("doorId", door_id)]:
+                        fields = [("userId", user_id), ("doorId", door_id)]
+                        if request.first_seen_at:
+                            fields.append(("firstSeenAt", str(request.first_seen_at)))
+                        for field, value in fields:
                             body += f"--{boundary}\r\n".encode()
                             body += f'Content-Disposition: form-data; name="{field}"\r\n\r\n'.encode()
                             body += f"{value}\r\n".encode()

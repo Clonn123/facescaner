@@ -51,6 +51,7 @@ class RecognizeRequest(BaseModel):
     image_url: Optional[str] = Field(None, description="URL изображения")
     bbox: Optional[List[float]] = Field(None, description="[x1, y1, x2, y2] конкретного лица")
     camera_url: Optional[str] = Field(None, description="URL камеры (RTSP или 'local') для определения двери")
+    first_seen_at: Optional[float] = Field(None, description="Timestamp когда лицо появилось в кадре")
 
 
 class RecognizeResponse(BaseModel):
