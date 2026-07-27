@@ -164,7 +164,7 @@ async def recognize_face(
                         body = b""
                         fields = [("userId", user_id), ("doorId", door_id)]
                         if request.first_seen_at:
-                            fields.append(("firstSeenAt", str(request.first_seen_at)))
+                            fields.append(("firstSeenAt", str(int(request.first_seen_at * 1000))))
                         for field, value in fields:
                             body += f"--{boundary}\r\n".encode()
                             body += f'Content-Disposition: form-data; name="{field}"\r\n\r\n'.encode()

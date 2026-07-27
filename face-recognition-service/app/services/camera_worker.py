@@ -307,7 +307,11 @@ class CameraWorker:
 
             boundary = uuid.uuid4().hex
             body = b""
-            for field, value in [("userId", user_id), ("doorId", door_id), ("firstSeenAt", str(track.get("first_seen_time", "")))]:
+            fields = [("userId", user_id), ("doorId", door_id)]
+            first_seen = track.get("first_seen_time")
+            if first_seen:
+                fields.append(("firstSeenAt", str(int(first_seen * 1000))))
+            for field, value in fields:
                 body += f"--{boundary}\r\n".encode()
                 body += f'Content-Disposition: form-data; name="{field}"\r\n\r\n'.encode()
                 body += f"{value}\r\n".encode()
