@@ -295,7 +295,8 @@ class CameraWorker:
 
         first_seen = track.get("first_seen_time", 0)
         elapsed = time.time() - first_seen if first_seen else 0
-        print(f"{self.tag} Door open: first_seen={elapsed:.1f}s ago", flush=True)
+        first_seen_ms = int(first_seen * 1000) if first_seen else 0
+        print(f"{self.tag} Door open: first_seen={elapsed:.1f}s ago, firstSeenAt={first_seen_ms}", flush=True)
 
         _, jpeg = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
         photo_bytes = jpeg.tobytes()

@@ -158,6 +158,8 @@ async def recognize_face(
                 if door_id:
                     _, jpeg = cv2.imencode('.jpg', image, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
                     photo_bytes = jpeg.tobytes()
+                    first_seen_ms = int(request.first_seen_at * 1000) if request.first_seen_at else None
+                    print(f"[DoorAccess] firstSeenAt={first_seen_ms}, now={int(time.time() * 1000)}", flush=True)
 
                     for attempt in range(settings.MAX_DOOR_RETRIES):
                         boundary = uuid.uuid4().hex
