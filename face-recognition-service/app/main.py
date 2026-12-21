@@ -67,9 +67,18 @@ async def lifespan(app: FastAPI):
         except Exception as e:
             print(f"Camera workers init error: {e}", flush=True)
 
+    nats_task = None
+    try:
+        from app.services.nats_login import serve_login_requests
+        nats_task = asyncio.create_task(serve_login_requests())
+    except Exception as e:
+        print(f"Face login NATS init error: {e}", flush=True)
+
     print("Service ready", flush=True)
     yield
 
+    if nats_task:
+        nats_task.cancel()
     for task in camera_tasks:
         task.cancel()
     if cache_task:

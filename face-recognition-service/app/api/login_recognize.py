@@ -2,6 +2,7 @@
 
 Тот же детектор, anti-spoof и поиск embedding, что у двери,
 но без camera_url и без POST /door-access/open-door.
+Кадры не сохраняются.
 """
 
 import base64
@@ -60,25 +61,15 @@ def choose_user(votes: Counter, frame_count: int) -> str | None:
     return user_id
 
 
-@router.post("/login", response_model=LoginRecognizeResponse)
-async def recognize_for_login(
-    request: LoginRecognizeRequest,
-    hr_api_key: str | None = Header(default=None, alias="hr-api-key"),
-    db: AsyncSession = Depends(get_db),
-):
-    """Несколько кадров → user_id сотрудника."""
-    if not settings.HR_API_KEY:
-        raise HTTPException(status_code=503, detail="Face login is not configured")
-    if not api_key_ok(hr_api_key):
-        raise HTTPException(status_code=401, detail="Invalid API key")
-
+async def recognize_images(images: list[str], db: AsyncSession) -> LoginRecognizeResponse:
+    """Сверка кадров. Фото не сохраняются, дверь не открывается."""
     detector = get_detector()
     recognizer = get_face_recognizer(detector)
     anti_spoof = get_anti_spoof()
     candidates = await get_candidates(db)
     votes: Counter = Counter()
 
-    for raw in request.images_base64:
+    for raw in images:
         image = decode_jpeg(raw)
         if image is None:
             continue
@@ -97,12 +88,12 @@ async def recognize_for_login(
         if match:
             votes[match[0]] += 1
 
-    user_id = choose_user(votes, len(request.images_base64))
+    user_id = choose_user(votes, len(images))
     if user_id is None:
         return LoginRecognizeResponse(
             recognized=False,
             matched_frames=0,
-            frames=len(request.images_base64),
+            frames=len(images),
         )
 
     storage = StorageService(db)
@@ -111,7 +102,7 @@ async def recognize_for_login(
         return LoginRecognizeResponse(
             recognized=False,
             matched_frames=votes[user_id],
-            frames=len(request.images_base64),
+            frames=len(images),
         )
 
     await storage.update_auth_info(user_id, device="gg-app")
@@ -119,5 +110,19 @@ async def recognize_for_login(
         recognized=True,
         user_id=user_id,
         matched_frames=votes[user_id],
-        frames=len(request.images_base64),
+        frames=len(images),
     )
+
+
+@router.post("/login", response_model=LoginRecognizeResponse)
+async def recognize_for_login(
+    request: LoginRecognizeRequest,
+    hr_api_key: str | None = Header(default=None, alias="hr-api-key"),
+    db: AsyncSession = Depends(get_db),
+):
+    """Несколько кадров → user_id сотрудника. Дверь не открывается."""
+    if not settings.HR_API_KEY:
+        raise HTTPException(status_code=503, detail="Face login is not configured")
+    if not api_key_ok(hr_api_key):
+        raise HTTPException(status_code=401, detail="Invalid API key")
+    return await recognize_images(request.images_base64, db)
