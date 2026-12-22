@@ -6,7 +6,7 @@ import sys
 
 from app.core.config import get_settings
 from app.core.database import init_db, close_db
-from app.api import users, recognize, liveness, camera
+from app.api import users, recognize, liveness, camera, login_recognize
 from app.models.schemas import HealthResponse
 
 settings = get_settings()
@@ -67,9 +67,18 @@ async def lifespan(app: FastAPI):
         except Exception as e:
             print(f"Camera workers init error: {e}", flush=True)
 
+    nats_task = None
+    try:
+        from app.services.nats_login import serve_login_requests
+        nats_task = asyncio.create_task(serve_login_requests())
+    except Exception as e:
+        print(f"Face login NATS init error: {e}", flush=True)
+
     print("Service ready", flush=True)
     yield
 
+    if nats_task:
+        nats_task.cancel()
     for task in camera_tasks:
         task.cancel()
     if cache_task:
@@ -97,6 +106,7 @@ app.add_middleware(
 # Подключение маршрутов
 app.include_router(users.router, prefix="/api/v1")
 app.include_router(recognize.router, prefix="/api/v1")
+app.include_router(login_recognize.router, prefix="/api/v1")
 app.include_router(liveness.router, prefix="/api/v1")
 app.include_router(camera.router)
 

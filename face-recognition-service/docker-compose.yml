@@ -13,6 +13,7 @@ services:
       - LIVENESS_THRESHOLD
       - BACKEND_API_BASE_URL
       - HR_API_KEY
+      - NATS_URL
       - CAMERA_URL
       - DOOR_ENABLED
       - CAMERAS_ENABLED

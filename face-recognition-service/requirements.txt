@@ -20,3 +20,4 @@ numpy>=1.26.0
 
 # Utils
 python-dotenv>=1.0.1
+nats-py>=2.9.0

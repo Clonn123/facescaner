@@ -54,6 +54,19 @@ class RecognizeRequest(BaseModel):
     first_seen_at: Optional[float] = Field(None, description="Timestamp когда лицо появилось в кадре")
 
 
+class LoginRecognizeRequest(BaseModel):
+    """Кадры с телефона для входа. Дверь не открывается. """
+    images_base64: List[str] = Field(..., min_length=1, max_length=6, description="JPEG base64, без data-URL")
+
+
+class LoginRecognizeResponse(BaseModel):
+    """Кто узнан. user_id — UUID сотрудника в HR. """
+    recognized: bool
+    user_id: Optional[str] = None
+    matched_frames: int = 0
+    frames: int = 0
+
+
 class RecognizeResponse(BaseModel):
     """Ответ на распознавание."""
     recognized: bool                                     # распознан или нет

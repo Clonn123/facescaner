@@ -22,6 +22,9 @@ class Settings(BaseSettings):
     HOST: str = "0.0.0.0"
     PORT: int = 8000
 
+    # Shared NATS: request-reply входа по лицу (remo.face.v1.login.recognize). Пусто — подписка выключена.
+    NATS_URL: str = ""
+
     # Door control
     DOOR_ENABLED: bool = False
     BACKEND_API_BASE_URL: str = "http://localhost:3000"
